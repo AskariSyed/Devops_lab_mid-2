@@ -34,7 +34,7 @@ pipeline {
     stage('Run container') {
       steps {
         bat 'docker run -d --rm -p %HOST_PORT%:80 --name %CONTAINER% %IMAGE%'
-        powershell '\$i = 0; while (\$i -lt 15) { try { Invoke-WebRequest -UseBasicParsing http://localhost:$env:HOST_PORT/index.php -ErrorAction Stop | Out-Null; break } catch { Start-Sleep -Seconds 1; \$i++ } }'
+        powershell '$i = 0; while ($i -lt 15) { try { Invoke-WebRequest -UseBasicParsing http://localhost:$env:HOST_PORT/index.php -ErrorAction Stop | Out-Null; break } catch { Start-Sleep -Seconds 1; $i++ } }'
       }
     }
 
