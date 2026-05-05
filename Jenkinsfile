@@ -13,37 +13,34 @@ pipeline {
 
     stage('Build image') {
       steps {
-        sh 'docker version || true'
-        sh 'docker build -t $IMAGE .'
+        bat 'docker version'
+        bat 'docker build -t %IMAGE% .'
       }
     }
 
     stage('Run container') {
       steps {
-        sh '''
-          docker run -d --rm -p ${PORT}:80 --name ${CONTAINER} ${IMAGE}
-          sleep 2
-          curl -fsS http://localhost:${PORT}/index.php
-        '''
+        bat 'docker run -d --rm -p %PORT%:80 --name %CONTAINER% %IMAGE%'
+        powershell '$i = 0; while ($i -lt 15) { try { Invoke-WebRequest -UseBasicParsing http://localhost:$env:PORT/index.php -ErrorAction Stop | Out-Null; break } catch { Start-Sleep -Seconds 1; $i++ } }'
       }
     }
 
     stage('Smoke test') {
       steps {
-        sh 'curl -fsS http://localhost:${PORT}/index.php || (docker logs ${CONTAINER} && exit 1)'
+        powershell 'try { Invoke-WebRequest -UseBasicParsing http://localhost:$env:PORT/index.php -ErrorAction Stop | Out-Null } catch { docker logs $env:CONTAINER; throw }'
       }
     }
 
     stage('Cleanup') {
       steps {
-        sh 'docker stop ${CONTAINER} || true'
+        bat 'docker stop %CONTAINER%'
       }
     }
   }
 
   post {
     always {
-      sh 'docker ps -a || true'
+      bat 'docker ps -a'
     }
     success {
       echo 'Build, run and smoke test succeeded.'
